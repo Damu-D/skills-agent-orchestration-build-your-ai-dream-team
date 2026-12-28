@@ -1,0 +1,52 @@
+{
+  "projects": [
+    {
+      "name": "Community Resource Hub",
+      "owner": "Mona Patel",
+      "status": "Active",
+      "recentActivity": "Published the first neighborhood resource directory and gathered feedback from 12 community partners.",
+      "priority": "High",
+      "summary": "A welcoming, searchable home for local services, events, and community support."
+    },
+    {
+      "name": "Volunteer Onboarding Refresh",
+      "owner": "Jordan Lee",
+      "status": "Planning",
+      "recentActivity": "Reviewed the draft welcome journey with coordinators and mapped the next set of improvements.",
+      "priority": "Medium",
+      "summary": "Make it easier for new volunteers to find their first shift and feel ready to contribute."
+    },
+    {
+      "name": "Green Streets Pilot",
+      "owner": "Avery Chen",
+      "status": "At risk",
+      "recentActivity": "The planting schedule is ready; the team is confirming a delivery date for the remaining trees.",
+      "priority": "High",
+      "summary": "Bring shade and safer walking routes to two busy neighborhood corridors."
+    },
+    {
+      "name": "Partner Reporting Toolkit",
+      "owner": "Samira Okafor",
+      "status": "Blocked",
+      "recentActivity": "Collected partner reporting needs; final templates are waiting on a shared data definition.",
+      "priority": "Medium",
+      "summary": "Create a simple, consistent way for partners to share outcomes and lessons learned."
+    },
+    {
+      "name": "Winter Essentials Drive",
+      "owner": "Luis Romero",
+      "status": "Active",
+      "recentActivity": "Confirmed three collection sites and coordinated the first round of supply drop-offs.",
+      "priority": "Low",
+      "summary": "Connect neighbors with warm clothing and essential supplies through trusted local sites."
+    },
+    {
+      "name": "Digital Skills Drop-ins",
+      "owner": "Priya Nair",
+      "status": "Completed",
+      "recentActivity": "Wrapped the pilot series and shared participant feedback with the library and volunteer team.",
+      "priority": "Low",
+      "summary": "Offer friendly, practical technology help in familiar community spaces."
+    }
+  ]
+}

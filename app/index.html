@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A clear snapshot of project ownership, status, activity, and priority.">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+      const requiredProjectFields = ["name", "owner", "status", "recentActivity", "priority"];
+      const allowedStatuses = new Set(["active", "planning", "blocked", "at-risk", "completed"]);
+      const allowedPriorities = new Set(["high", "medium", "low"]);
+
+      let projectGrid;
+      let projectCount;
+
+      function createTextElement(tagName, className, text) {
+        const element = document.createElement(tagName);
+        if (className) {
+          element.className = className;
+        }
+        element.textContent = text;
+        return element;
+      }
+
+      function normalizeLabel(value) {
+        return value.trim().toLowerCase().replace(/\s+/g, "-");
+      }
+
+      function makeProjectCard(project) {
+        const card = document.createElement("article");
+        card.className = "project-card";
+
+        const header = document.createElement("header");
+        header.className = "project-card__header";
+
+        const title = createTextElement("h3", "project-card__title", project.name);
+        const statusSlug = normalizeLabel(project.status);
+        const statusBadge = createTextElement(
+          "span",
+          `status-badge${allowedStatuses.has(statusSlug) ? ` status-badge--${statusSlug}` : ""}`,
+          project.status
+        );
+        header.append(title, statusBadge);
+        card.append(header);
+
+        card.append(
+          createTextElement(
+            "p",
+            "project-card__summary",
+            project.summary || "A team project currently being tracked in Project Pulse."
+          )
+        );
+
+        const details = document.createElement("dl");
+        details.className = "project-card__details";
+        const ownerTerm = createTextElement("dt", "project-card__label", "Owner");
+        const ownerValue = createTextElement("dd", "", project.owner);
+        const ownerDetail = document.createElement("div");
+        ownerDetail.className = "project-card__detail";
+        ownerDetail.append(ownerTerm, ownerValue);
+        details.append(ownerDetail);
+        card.append(details);
+
+        const activity = document.createElement("p");
+        activity.className = "project-card__activity";
+        const activityLabel = document.createElement("strong");
+        activityLabel.textContent = "Recent activity: ";
+        activity.append(activityLabel, document.createTextNode(project.recentActivity));
+        card.append(activity);
+
+        const footer = document.createElement("footer");
+        footer.className = "project-card__footer";
+        const prioritySlug = normalizeLabel(project.priority);
+        const priorityBadge = createTextElement(
+          "span",
+          `priority-badge${allowedPriorities.has(prioritySlug) ? ` priority-badge--${prioritySlug}` : ""}`,
+          `Priority: ${project.priority}`
+        );
+        footer.append(priorityBadge);
+        card.append(footer);
+
+        return card;
+      }
+
+      function showState(className, heading, message, errorDetail) {
+        projectGrid.replaceChildren();
+        projectGrid.className = "project-grid";
+        projectGrid.setAttribute("aria-busy", "false");
+
+        const state = document.createElement("section");
+        state.className = `dashboard-state ${className}`;
+        state.setAttribute("aria-labelledby", "project-state-heading");
+        state.append(createTextElement("h2", "", heading));
+        state.append(createTextElement("p", "", message));
+
+        if (errorDetail) {
+          state.append(createTextElement("p", "error-state__detail", errorDetail));
+          const retryButton = createTextElement("button", "", "Try again");
+          retryButton.type = "button";
+          retryButton.addEventListener("click", loadProjects);
+          state.append(retryButton);
+        }
+
+        state.querySelector("h2").id = "project-state-heading";
+        projectGrid.append(state);
+      }
+
+      function showLoading() {
+        projectCount.textContent = "Loading…";
+        projectGrid.setAttribute("aria-busy", "true");
+        showState("loading-state", "Loading projects", "Fetching the latest project information.");
+        projectGrid.setAttribute("aria-busy", "true");
+      }
+
+      function validateProjects(data) {
+        if (!data || !Array.isArray(data.projects)) {
+          throw new Error('The data file must contain a top-level "projects" array.');
+        }
+
+        data.projects.forEach((project, index) => {
+          const missingFields = requiredProjectFields.filter(
+            (field) => typeof project?.[field] !== "string" || !project[field].trim()
+          );
+          if (missingFields.length > 0) {
+            throw new Error(
+              `Project ${index + 1} is missing valid values for: ${missingFields.join(", ")}.`
+            );
+          }
+          if (project.summary !== undefined && typeof project.summary !== "string") {
+            throw new Error(`Project ${index + 1} has an invalid summary; expected text.`);
+          }
+        });
+
+        return data.projects;
+      }
+
+      async function loadProjects() {
+        showLoading();
+        try {
+          const response = await fetch("project-data.json", { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`The project data request failed (HTTP ${response.status}).`);
+          }
+
+          const projects = validateProjects(await response.json());
+          if (projects.length === 0) {
+            projectCount.textContent = "0 projects";
+            showState(
+              "empty-state",
+              "No projects yet",
+              "There are no projects to display. Add project records to project-data.json to get started."
+            );
+            return;
+          }
+
+          projectCount.textContent = `${projects.length} ${projects.length === 1 ? "project" : "projects"}`;
+          projectGrid.replaceChildren(...projects.map(makeProjectCard));
+          projectGrid.setAttribute("aria-busy", "false");
+        } catch (error) {
+          projectCount.textContent = "Unavailable";
+          showState(
+            "error-state",
+            "Could not load projects",
+            "Project information is unavailable. Check that project-data.json is valid and served alongside this page.",
+            error instanceof Error ? error.message : "An unexpected error occurred."
+          );
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        projectGrid = document.getElementById("project-grid");
+        projectCount = document.getElementById("project-count");
+        loadProjects();
+      });
+    </script>
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <div class="dashboard-heading">
+          <p class="dashboard-eyebrow">Team workspace</p>
+          <h1 class="dashboard-title">Project Pulse</h1>
+          <p class="dashboard-subtitle">
+            A quick, people-first view of what each project is doing and where the team can help.
+          </p>
+        </div>
+        <p class="dashboard-meta">Project updates at a glance</p>
+      </header>
+
+      <section aria-labelledby="projects-heading">
+        <div class="dashboard-toolbar">
+          <h2 class="dashboard-section-title" id="projects-heading">
+            Projects <span class="dashboard-count" id="project-count">Loading…</span>
+          </h2>
+        </div>
+        <div
+          class="project-grid"
+          id="project-grid"
+          role="region"
+          aria-labelledby="projects-heading"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <section class="dashboard-state loading-state" aria-labelledby="initial-loading-heading">
+            <h2 id="initial-loading-heading">Loading projects</h2>
+            <p>Fetching the latest project information.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
